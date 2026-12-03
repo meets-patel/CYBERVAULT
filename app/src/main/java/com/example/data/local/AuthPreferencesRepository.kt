@@ -14,6 +14,7 @@ import com.example.domain.model.VaultThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
 
 private val Context.cyberVaultDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "cybervault_auth_config"
@@ -56,22 +57,38 @@ class AuthPreferencesRepository(private val context: Context) {
         val LAST_AUDIT_TS = longPreferencesKey("last_audit_ts")
         val FAILED_PIN_ATTEMPTS = intPreferencesKey("failed_pin_attempts")
         val PIN_LOCKOUT_UNTIL = longPreferencesKey("pin_lockout_until")
+        val FAILED_MASTER_ATTEMPTS = intPreferencesKey("failed_master_attempts")
+        val MASTER_LOCKOUT_UNTIL = longPreferencesKey("master_lockout_until")
+        val LAST_FAILED_LOGIN_MS = longPreferencesKey("last_failed_login_ms")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val REQUIRE_BIOMETRIC_REVEAL = booleanPreferencesKey("require_biometric_reveal")
+        val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback")
+        val LANGUAGE = stringPreferencesKey("language")
+        val CUSTOM_CATEGORIES = stringPreferencesKey("custom_categories")
     }
 
     val settingsFlow: Flow<VaultSettings> = context.cyberVaultDataStore.data.map { prefs ->
         VaultSettings(
             isVaultInitialized = prefs[Keys.INITIALIZED] ?: false,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: (prefs[Keys.INITIALIZED] ?: false),
             fingerprintEnabled = prefs[Keys.FINGERPRINT_ENABLED] ?: false,
             faceAuthEnabled = prefs[Keys.FACE_AUTH_ENABLED] ?: false,
             pinEnabled = prefs[Keys.PIN_ENABLED] ?: false,
+            requireBiometricReveal = prefs[Keys.REQUIRE_BIOMETRIC_REVEAL] ?: true,
             autoLockSeconds = prefs[Keys.AUTO_LOCK_SECONDS] ?: 300,
             clipboardClearSeconds = prefs[Keys.CLIPBOARD_CLEAR_SECONDS] ?: 30,
             themeMode = VaultThemeMode.fromName(prefs[Keys.THEME_MODE] ?: VaultThemeMode.FROST_GLASS.name),
             blockScreenshots = prefs[Keys.BLOCK_SCREENSHOTS] ?: false,
             securityAlertsEnabled = prefs[Keys.SECURITY_ALERTS] ?: true,
+            hapticFeedbackEnabled = prefs[Keys.HAPTIC_FEEDBACK] ?: true,
+            language = prefs[Keys.LANGUAGE] ?: "English",
             lastAuditTimestamp = prefs[Keys.LAST_AUDIT_TS] ?: 0L,
             failedPinAttempts = prefs[Keys.FAILED_PIN_ATTEMPTS] ?: 0,
-            pinLockoutUntilMs = prefs[Keys.PIN_LOCKOUT_UNTIL] ?: 0L
+            pinLockoutUntilMs = prefs[Keys.PIN_LOCKOUT_UNTIL] ?: 0L,
+            failedMasterAttempts = prefs[Keys.FAILED_MASTER_ATTEMPTS] ?: 0,
+            masterLockoutUntilMs = prefs[Keys.MASTER_LOCKOUT_UNTIL] ?: 0L,
+            lastFailedLoginMs = prefs[Keys.LAST_FAILED_LOGIN_MS] ?: 0L,
+            customCategories = decodeCategories(prefs[Keys.CUSTOM_CATEGORIES])
         )
     }
 
@@ -176,5 +193,73 @@ class AuthPreferencesRepository(private val context: Context) {
 
     suspend fun updateLastAuditTimestamp(timestamp: Long) {
         context.cyberVaultDataStore.edit { it[Keys.LAST_AUDIT_TS] = timestamp }
+    }
+
+    suspend fun markOnboardingCompleted() {
+        context.cyberVaultDataStore.edit { it[Keys.ONBOARDING_COMPLETED] = true }
+    }
+
+    suspend fun updateRequireBiometricReveal(enabled: Boolean) {
+        context.cyberVaultDataStore.edit { it[Keys.REQUIRE_BIOMETRIC_REVEAL] = enabled }
+    }
+
+    suspend fun updateHapticFeedback(enabled: Boolean) {
+        context.cyberVaultDataStore.edit { it[Keys.HAPTIC_FEEDBACK] = enabled }
+    }
+
+    suspend fun updateLanguage(language: String) {
+        context.cyberVaultDataStore.edit { it[Keys.LANGUAGE] = language }
+    }
+
+    suspend fun recordMasterAttempt(failedAttempts: Int, lockoutUntilMs: Long, timestampMs: Long) {
+        context.cyberVaultDataStore.edit { prefs ->
+            prefs[Keys.FAILED_MASTER_ATTEMPTS] = failedAttempts
+            prefs[Keys.MASTER_LOCKOUT_UNTIL] = lockoutUntilMs
+            if (failedAttempts > 0) {
+                prefs[Keys.LAST_FAILED_LOGIN_MS] = timestampMs
+            }
+        }
+    }
+
+    suspend fun addCustomCategory(name: String): Boolean {
+        val cleaned = name.trim()
+        if (cleaned.isEmpty()) return false
+        var added = false
+        context.cyberVaultDataStore.edit { prefs ->
+            val current = decodeCategories(prefs[Keys.CUSTOM_CATEGORIES]).toMutableList()
+            if (current.none { it.equals(cleaned, ignoreCase = true) }) {
+                current.add(cleaned)
+                prefs[Keys.CUSTOM_CATEGORIES] = encodeCategories(current)
+                added = true
+            }
+        }
+        return added
+    }
+
+    suspend fun removeCustomCategory(name: String) {
+        context.cyberVaultDataStore.edit { prefs ->
+            val updated = decodeCategories(prefs[Keys.CUSTOM_CATEGORIES])
+                .filterNot { it.equals(name, ignoreCase = true) }
+            prefs[Keys.CUSTOM_CATEGORIES] = encodeCategories(updated)
+        }
+    }
+
+    private fun decodeCategories(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val v = arr.optString(i).trim()
+                    if (v.isNotEmpty()) add(v)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeCategories(list: List<String>): String {
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        return arr.toString()
     }
 }

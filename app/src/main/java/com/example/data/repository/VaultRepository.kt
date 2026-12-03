@@ -127,6 +127,13 @@ class VaultRepository(
     }
 
     suspend fun unlockWithMasterPassword(masterPassword: String): AuthResult = withContext(Dispatchers.Default) {
+        val settings = authPrefs.settingsFlow.first()
+        val now = System.currentTimeMillis()
+        if (settings.masterLockoutUntilMs > now) {
+            val waitSec = ((settings.masterLockoutUntilMs - now) / 1000L).coerceAtLeast(1)
+            return@withContext AuthResult.Error("Too many failed login attempts. Try again in ${waitSec}s.")
+        }
+
         val material = authPrefs.getKeyMaterial()
         val saltB64 = material.masterSaltB64
         val verifier = material.masterVerifier
@@ -141,15 +148,25 @@ class VaultRepository(
         try {
             val candidateVerifier = CryptoEngine.computeKeyVerifier(kek)
             if (!CryptoEngine.constantTimeEquals(candidateVerifier, verifier)) {
+                val attempts = settings.failedMasterAttempts + 1
+                val lockoutUntil = if (attempts >= 5) now + 30_000L else 0L
+                authPrefs.recordMasterAttempt(attempts, lockoutUntil, now)
                 logEvent(
-                    action = "Failed Unlock Attempt",
+                    action = "Failed Login Attempt #$attempts",
                     detail = "Invalid master password rejected by Argon2id verifier.",
-                    severity = SecuritySeverity.WARNING
+                    severity = if (attempts >= 3) SecuritySeverity.CRITICAL else SecuritySeverity.WARNING
                 )
-                return@withContext AuthResult.Error("Incorrect master password.")
+                return@withContext if (attempts >= 5) {
+                    AuthResult.Error("5 failed attempts recorded. Vault locked for 30 seconds.")
+                } else {
+                    AuthResult.Error("Incorrect master password ($attempts/5 failed attempts).")
+                }
             }
             val dek = CryptoEngine.decryptAesGcm(wrappedDek, kek)
             try {
+                if (settings.failedMasterAttempts > 0) {
+                    authPrefs.recordMasterAttempt(0, 0L, 0L)
+                }
                 ensureDefaultFolders()
                 VaultSessionManager.unlock(dek)
                 logEvent(
@@ -163,6 +180,20 @@ class VaultRepository(
             }
         } catch (_: Exception) {
             AuthResult.Error("Decryption failed. Verify your master password.")
+        } finally {
+            CryptoEngine.wipe(chars)
+            CryptoEngine.wipe(kek)
+        }
+    }
+
+    suspend fun verifyMasterPasswordOnly(masterPassword: String): Boolean = withContext(Dispatchers.Default) {
+        val material = authPrefs.getKeyMaterial()
+        val saltB64 = material.masterSaltB64 ?: return@withContext false
+        val verifier = material.masterVerifier ?: return@withContext false
+        val chars = masterPassword.toCharArray()
+        val kek = CryptoEngine.deriveKeyArgon2id(chars, CryptoEngine.decodeBase64(saltB64))
+        try {
+            CryptoEngine.constantTimeEquals(CryptoEngine.computeKeyVerifier(kek), verifier)
         } finally {
             CryptoEngine.wipe(chars)
             CryptoEngine.wipe(kek)
@@ -500,6 +531,25 @@ class VaultRepository(
         authPrefs.updateSecurityAlerts(enabled)
     }
 
+    suspend fun addCustomCategory(name: String): Boolean = authPrefs.addCustomCategory(name)
+
+    suspend fun removeCustomCategory(name: String) = authPrefs.removeCustomCategory(name)
+
+    suspend fun markOnboardingCompleted() = authPrefs.markOnboardingCompleted()
+
+    suspend fun updateRequireBiometricReveal(enabled: Boolean) {
+        authPrefs.updateRequireBiometricReveal(enabled)
+        logEvent(
+            "Sensitive Reveal Policy",
+            if (enabled) "Biometric re-authentication required before revealing secrets." else "Direct secret reveal enabled.",
+            SecuritySeverity.INFO
+        )
+    }
+
+    suspend fun updateHapticFeedback(enabled: Boolean) = authPrefs.updateHapticFeedback(enabled)
+
+    suspend fun updateLanguage(language: String) = authPrefs.updateLanguage(language)
+
     suspend fun recordAuditCompleted(score: Int) {
         authPrefs.updateLastAuditTimestamp(System.currentTimeMillis())
         logEvent(
@@ -748,10 +798,13 @@ class VaultRepository(
         put("vaultId", entry.vaultId)
         put("title", entry.title)
         put("category", entry.category.name)
+        put("customCategory", entry.customCategory)
         put("username", entry.username)
+        put("email", entry.email)
         put("password", entry.password)
         put("url", entry.url)
         put("notes", entry.notes)
+        put("tags", JSONArray().apply { entry.tags.forEach { put(it) } })
         put("totpSecret", entry.totpSecret)
         put("favorite", entry.favorite)
         put("createdAt", entry.createdAt)
@@ -772,15 +825,27 @@ class VaultRepository(
                 customMap[key] = customObj.optString(key, "")
             }
         }
+        val tagsArr = obj.optJSONArray("tags")
+        val tagsList = buildList {
+            if (tagsArr != null) {
+                for (i in 0 until tagsArr.length()) {
+                    val t = tagsArr.optString(i).trim()
+                    if (t.isNotEmpty()) add(t)
+                }
+            }
+        }
         return VaultEntry(
             id = obj.optString("id", UUID.randomUUID().toString()),
             vaultId = obj.optString("vaultId", "personal"),
             title = obj.optString("title", "Untitled"),
             category = CredentialCategory.fromName(obj.optString("category", CredentialCategory.WEBSITE.name)),
+            customCategory = obj.optString("customCategory", ""),
             username = obj.optString("username", ""),
+            email = obj.optString("email", ""),
             password = obj.optString("password", ""),
             url = obj.optString("url", ""),
             notes = obj.optString("notes", ""),
+            tags = tagsList,
             totpSecret = obj.optString("totpSecret", ""),
             favorite = obj.optBoolean("favorite", false),
             customFields = customMap,

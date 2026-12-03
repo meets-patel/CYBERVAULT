@@ -10,7 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +37,9 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Terminal
@@ -62,28 +63,32 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.domain.model.CredentialCategory
 import com.example.security.ClipboardCountdownState
+import com.example.ui.theme.CyberDeepBlue
+import com.example.ui.theme.CyberSkyBlue
+import com.example.ui.theme.CyberSkyBlueSoft
+import com.example.ui.theme.GlacierWhite
+import com.example.ui.theme.GlassBorderWhite
+import com.example.ui.theme.IceMistSurface
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SecurityCritical
 import com.example.ui.theme.SecuritySafe
 import com.example.ui.theme.SecurityWarning
 
 /**
- * Rich iPhone Liquid Glass atmospheric white & sky-blue canvas.
- * Layered translucent light-blue orbs let every frosted glass card visibly refract soft color beneath it.
+ * Clean White (#F7FAFF) + Soft Light Blue (#EAF3FF) Canvas.
+ * Keeps the entire app predominantly white with subtle sky-blue depth so frosted glass cards pop crisply.
  */
 @Composable
 fun CyberGlassBackdrop(
@@ -95,71 +100,43 @@ fun CyberGlassBackdrop(
         modifier = modifier
             .fillMaxSize()
             .background(
-                Brush.linearGradient(
+                Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFFE3F2FF),
-                        Color(0xFFF6FAFF),
-                        Color(0xFFE8F4FF),
-                        Color(0xFFF9FCFF)
+                        GlacierWhite,
+                        Color(0xFFF3F8FF),
+                        IceMistSurface
                     )
                 )
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            // Luminous top-right sky blue liquid orb
+            // Subtle top-right electric sky ambient wash
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        cs.primary.copy(alpha = 0.24f),
-                        Color(0xFF7DD3FC).copy(alpha = 0.14f),
+                        cs.primary.copy(alpha = 0.11f),
+                        CyberSkyBlueSoft.copy(alpha = 0.08f),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.88f, size.height * 0.10f),
-                    radius = size.width * 0.78f
-                ),
-                center = Offset(size.width * 0.88f, size.height * 0.10f),
-                radius = size.width * 0.78f
-            )
-            // Soft cyan-ice center-left refraction orb
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF60C5FF).copy(alpha = 0.22f),
-                        Color(0xFFBAE6FD).copy(alpha = 0.12f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.10f, size.height * 0.44f),
+                    center = Offset(size.width * 0.90f, size.height * 0.08f),
                     radius = size.width * 0.72f
                 ),
-                center = Offset(size.width * 0.10f, size.height * 0.44f),
+                center = Offset(size.width * 0.90f, size.height * 0.08f),
                 radius = size.width * 0.72f
             )
-            // Gentle lower-right sapphire mist orb
+            // Soft mid-left light-blue glass refraction pool
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        cs.primary.copy(alpha = 0.18f),
-                        Color(0xFF93C5FD).copy(alpha = 0.10f),
+                        CyberSkyBlueSoft.copy(alpha = 0.13f),
+                        IceMistSurface.copy(alpha = 0.25f),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.82f, size.height * 0.84f),
-                    radius = size.width * 0.70f
+                    center = Offset(size.width * 0.10f, size.height * 0.56f),
+                    radius = size.width * 0.74f
                 ),
-                center = Offset(size.width * 0.82f, size.height * 0.84f),
-                radius = size.width * 0.70f
-            )
-            // Subtle glossy diagonal glass refraction ribbon
-            drawLine(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = 0.55f),
-                        Color.Transparent
-                    )
-                ),
-                start = Offset(0f, size.height * 0.28f),
-                end = Offset(size.width, size.height * 0.12f),
-                strokeWidth = 2.dp.toPx()
+                center = Offset(size.width * 0.10f, size.height * 0.56f),
+                radius = size.width * 0.74f
             )
         }
         content()
@@ -167,10 +144,67 @@ fun CyberGlassBackdrop(
 }
 
 /**
- * Enhanced iPhone Liquid Glass card:
- * - Translucent frosted white glass letting ambient sky-blue orbs glow softly through
- * - Specular top-edge glossy sheen + crisp white-to-ice-blue refractive border
- * - Soft diffused sky-blue elevation shadow
+ * Blue-gradient CYBERVAULT shield emblem with minimalist lock icon inside.
+ */
+@Composable
+fun CyberShieldLogo(
+    size: Dp = 44.dp,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(
+                elevation = (size.value * 0.22f).dp,
+                shape = RoundedCornerShape(size * 0.28f),
+                ambientColor = CyberSkyBlue.copy(alpha = 0.24f),
+                spotColor = CyberDeepBlue.copy(alpha = 0.28f)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = this.size.width
+            val h = this.size.height
+            val shieldPath = Path().apply {
+                moveTo(w * 0.50f, h * 0.04f)
+                lineTo(w * 0.90f, h * 0.19f)
+                lineTo(w * 0.90f, h * 0.52f)
+                cubicTo(w * 0.90f, h * 0.77f, w * 0.72f, h * 0.91f, w * 0.50f, h * 0.97f)
+                cubicTo(w * 0.28f, h * 0.91f, w * 0.10f, h * 0.77f, w * 0.10f, h * 0.52f)
+                lineTo(w * 0.10f, h * 0.19f)
+                close()
+            }
+            drawPath(
+                path = shieldPath,
+                brush = Brush.linearGradient(
+                    colors = listOf(CyberSkyBlueSoft, CyberSkyBlue, CyberDeepBlue),
+                    start = Offset(0f, 0f),
+                    end = Offset(w, h)
+                )
+            )
+            drawPath(
+                path = shieldPath,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.18f))
+                ),
+                style = Stroke(width = (w * 0.035f).coerceAtLeast(1.5f))
+            )
+        }
+        Icon(
+            imageVector = Icons.Filled.Lock,
+            contentDescription = "CyberVault shield lock logo",
+            tint = Color.White,
+            modifier = Modifier.size(size * 0.44f)
+        )
+    }
+}
+
+/**
+ * Premium Frosted White Glassmorphism Card:
+ * - Translucent white glass surface rgba(255,255,255,0.65–0.78)
+ * - Thin white glass border rgba(255,255,255,0.85) + subtle blue refraction
+ * - Soft blue-tinted shadow rgba(40,100,180,0.10)
+ * - Top specular glass sheen
  */
 @Composable
 fun GlassCard(
@@ -178,60 +212,60 @@ fun GlassCard(
     accentBorder: Boolean = false,
     borderColor: Color? = null,
     contentPadding: Dp = 18.dp,
+    cornerRadius: Dp = 22.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(cornerRadius)
 
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = 0.98f),
-            borderColor ?: if (accentBorder) cs.primary.copy(alpha = 0.36f) else Color(0xFFBBDDFD).copy(alpha = 0.72f),
-            Color.White.copy(alpha = 0.75f)
+            GlassBorderWhite,
+            borderColor ?: if (accentBorder) cs.primary.copy(alpha = 0.34f) else Color(0xFFBBDDFD).copy(alpha = 0.70f),
+            GlassBorderWhite
         ),
         start = Offset.Zero,
-        end = Offset(600f, 600f)
+        end = Offset(640f, 640f)
     )
 
     val glassSurfaceFill = Brush.verticalGradient(
         colors = listOf(
             Color.White.copy(alpha = 0.78f),
-            Color(0xFFF2F8FF).copy(alpha = 0.62f),
-            Color.White.copy(alpha = 0.70f)
+            Color(0xFFF3F9FF).copy(alpha = 0.65f),
+            Color.White.copy(alpha = 0.72f)
         )
     )
 
     Surface(
         modifier = modifier
             .shadow(
-                elevation = 12.dp,
+                elevation = 10.dp,
                 shape = shape,
-                ambientColor = cs.primary.copy(alpha = 0.14f),
-                spotColor = cs.primary.copy(alpha = 0.18f)
+                ambientColor = Color(0xFF2864B4).copy(alpha = 0.12f),
+                spotColor = Color(0xFF2864B4).copy(alpha = 0.14f)
             )
             .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(1.35.dp, borderBrush)
+        border = BorderStroke(1.25.dp, borderBrush)
     ) {
         Column(
             modifier = Modifier
                 .background(glassSurfaceFill)
                 .drawWithContent {
                     drawContent()
-                    // Delicate top glass specular sheen
                     drawRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.45f),
+                                Color.White.copy(alpha = 0.46f),
                                 Color.Transparent
                             ),
                             startY = 0f,
-                            endY = size.height * 0.24f
+                            endY = size.height * 0.25f
                         ),
-                        size = Size(size.width, size.height * 0.24f)
+                        size = Size(size.width, size.height * 0.25f)
                     )
                 }
                 .padding(contentPadding),
@@ -240,17 +274,14 @@ fun GlassCard(
     }
 }
 
-/**
- * Frosted glass TextField colors for seamless iPhone-like translucent inputs.
- */
 @Composable
 fun glassTextFieldColors(): TextFieldColors {
     val cs = MaterialTheme.colorScheme
     return OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = Color.White.copy(alpha = 0.80f),
-        unfocusedContainerColor = Color.White.copy(alpha = 0.62f),
-        focusedBorderColor = cs.primary.copy(alpha = 0.75f),
-        unfocusedBorderColor = Color.White.copy(alpha = 0.92f),
+        focusedContainerColor = Color.White.copy(alpha = 0.86f),
+        unfocusedContainerColor = Color.White.copy(alpha = 0.68f),
+        focusedBorderColor = cs.primary,
+        unfocusedBorderColor = Color(0xFFCCE0FA),
         focusedLabelColor = cs.primary,
         unfocusedLabelColor = cs.onSurfaceVariant,
         cursorColor = cs.primary
@@ -261,34 +292,34 @@ fun glassTextFieldColors(): TextFieldColors {
 fun AnimatedSecurityScoreRing(
     score: Int,
     modifier: Modifier = Modifier,
-    size: Dp = 134.dp,
+    size: Dp = 132.dp,
     strokeWidth: Dp = 10.dp
 ) {
     val animatedSweep by animateFloatAsState(
         targetValue = (score.coerceIn(0, 100) / 100f) * 360f,
-        animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
         label = "score_ring_sweep"
     )
 
     val cs = MaterialTheme.colorScheme
     val accentColor = when {
-        score >= 80 -> cs.primary
-        score >= 55 -> SecurityWarning
+        score >= 85 -> cs.primary
+        score >= 60 -> SecurityWarning
         else -> SecurityCritical
     }
     val statusLabel = when {
-        score >= 85 -> "Protected"
-        score >= 70 -> "Strong"
-        score >= 50 -> "Review"
-        else -> "Weak"
+        score >= 90 -> "Excellent"
+        score >= 75 -> "Strong"
+        score >= 55 -> "Fair"
+        else -> "At Risk"
     }
-    val trackColor = cs.primary.copy(alpha = 0.14f)
+    val trackColor = cs.primary.copy(alpha = 0.12f)
 
     Surface(
         modifier = modifier.size(size),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.66f),
-        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.95f))
+        color = Color.White.copy(alpha = 0.74f),
+        border = BorderStroke(1.2.dp, GlassBorderWhite)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Canvas(modifier = Modifier.size(size)) {
@@ -307,19 +338,19 @@ fun AnimatedSecurityScoreRing(
                     style = Stroke(width = strokePx, cap = StrokeCap.Round)
                 )
                 drawArc(
-                    color = accentColor.copy(alpha = 0.18f),
+                    color = accentColor.copy(alpha = 0.16f),
                     startAngle = -90f,
                     sweepAngle = animatedSweep,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
-                    style = Stroke(width = strokePx + 6f, cap = StrokeCap.Round)
+                    style = Stroke(width = strokePx + 5f, cap = StrokeCap.Round)
                 )
                 drawArc(
                     brush = Brush.sweepGradient(
-                        0f to accentColor.copy(alpha = 0.65f),
+                        0f to CyberSkyBlueSoft,
                         0.5f to accentColor,
-                        1f to accentColor
+                        1f to CyberDeepBlue
                     ),
                     startAngle = -90f,
                     sweepAngle = animatedSweep,
@@ -331,13 +362,24 @@ fun AnimatedSecurityScoreRing(
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "$score",
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 32.sp,
-                        color = cs.onBackground
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        text = "$score",
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onBackground
+                        )
                     )
-                )
+                    Text(
+                        text = "/100",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            color = cs.onSurfaceVariant
+                        ),
+                        modifier = Modifier.padding(bottom = 5.dp)
+                    )
+                }
                 Text(
                     text = statusLabel,
                     style = MaterialTheme.typography.labelMedium.copy(
@@ -353,19 +395,21 @@ fun AnimatedSecurityScoreRing(
 @Composable
 fun CategoryBadge(
     category: CredentialCategory,
-    size: Dp = 44.dp
+    size: Dp = 44.dp,
+    customCategory: String = ""
 ) {
-    val tint = categoryAccentColor(category)
+    val isCustom = customCategory.isNotBlank()
+    val tint = if (isCustom) CyberSkyBlue else categoryAccentColor(category)
     Surface(
         modifier = Modifier.size(size),
         shape = RoundedCornerShape(14.dp),
-        color = tint.copy(alpha = 0.12f),
-        border = BorderStroke(1.2.dp, Color.White.copy(alpha = 0.92f))
+        color = tint.copy(alpha = 0.11f),
+        border = BorderStroke(1.dp, GlassBorderWhite)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = categoryIcon(category),
-                contentDescription = category.displayName,
+                imageVector = if (isCustom) Icons.Filled.Label else categoryIcon(category),
+                contentDescription = customCategory.ifBlank { category.displayName },
                 tint = tint,
                 modifier = Modifier.size(size * 0.48f)
             )
@@ -390,19 +434,19 @@ fun categoryIcon(category: CredentialCategory): ImageVector = when (category) {
 }
 
 fun categoryAccentColor(category: CredentialCategory): Color = when (category) {
-    CredentialCategory.WEBSITE -> Color(0xFF0A84FF)
+    CredentialCategory.WEBSITE -> Color(0xFF1677FF)
     CredentialCategory.EMAIL -> Color(0xFF0284C7)
     CredentialCategory.SOCIAL -> Color(0xFF4F46E5)
-    CredentialCategory.BANKING -> Color(0xFF0D9F6E)
-    CredentialCategory.WIFI -> Color(0xFF0891B2)
-    CredentialCategory.SSH -> Color(0xFF2563EB)
+    CredentialCategory.BANKING -> Color(0xFF0756C9)
+    CredentialCategory.WIFI -> Color(0xFF0EA5E9)
+    CredentialCategory.SSH -> Color(0xFF1D4ED8)
     CredentialCategory.VPN -> Color(0xFF0369A1)
     CredentialCategory.API_KEY -> Color(0xFF6366F1)
-    CredentialCategory.DATABASE -> Color(0xFF0EA5E9)
-    CredentialCategory.SERVER -> Color(0xFF1D4ED8)
-    CredentialCategory.SECURE_NOTE -> Color(0xFFD97706)
-    CredentialCategory.CARD -> Color(0xFF3B82F6)
-    CredentialCategory.IDENTITY -> Color(0xFF0284C7)
+    CredentialCategory.DATABASE -> Color(0xFF0284C7)
+    CredentialCategory.SERVER -> Color(0xFF2563EB)
+    CredentialCategory.SECURE_NOTE -> Color(0xFFF5A623)
+    CredentialCategory.CARD -> Color(0xFF1677FF)
+    CredentialCategory.IDENTITY -> Color(0xFF0EA5E9)
 }
 
 @Composable
@@ -414,15 +458,15 @@ fun StatusPill(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(50),
-        color = Color.White.copy(alpha = 0.72f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.28f))
+        color = color.copy(alpha = 0.11f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.25f))
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(
                 color = color,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.3.sp
+                letterSpacing = 0.2.sp
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -470,7 +514,7 @@ fun StrengthProgressBar(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.75f))
+                .background(IceMistSurface)
         ) {
             Box(
                 modifier = Modifier
@@ -499,11 +543,11 @@ fun ClipboardAutoClearBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 6.dp)
-                .shadow(6.dp, RoundedCornerShape(18.dp), ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                .shadow(6.dp, RoundedCornerShape(18.dp), ambientColor = CyberSkyBlue.copy(alpha = 0.14f))
                 .testTag("clipboard_autoclear_banner"),
             shape = RoundedCornerShape(18.dp),
-            color = Color.White.copy(alpha = 0.84f),
-            border = BorderStroke(1.2.dp, Color.White)
+            color = Color.White.copy(alpha = 0.90f),
+            border = BorderStroke(1.2.dp, CyberSkyBlue.copy(alpha = 0.30f))
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -559,13 +603,13 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onBackground
         )
         if (actionLabel != null && onActionClick != null) {
             Text(
                 text = actionLabel,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
@@ -578,6 +622,7 @@ fun SectionHeader(
 
 @Composable
 fun CyberLogoHeader(
+    subtitle: String? = null,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
@@ -585,29 +630,51 @@ fun CyberLogoHeader(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        CyberShieldLogo(size = 38.dp)
+        Spacer(modifier = Modifier.width(10.dp))
+        Column {
+            Text(
+                text = "CYBERVAULT",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                ),
+                color = cs.onBackground
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MeetPatelCreditFooter(
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
         Surface(
-            modifier = Modifier
-                .size(38.dp)
-                .shadow(6.dp, RoundedCornerShape(12.dp), ambientColor = cs.primary.copy(alpha = 0.22f)),
-            shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFEAF4FF),
-            border = BorderStroke(1.3.dp, Color.White)
+            shape = RoundedCornerShape(50),
+            color = Color.White.copy(alpha = 0.78f),
+            border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.20f))
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_cybervault_ice_emblem_1796280699437),
-                contentDescription = "CyberVault shield logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+            Text(
+                text = "R&D by Meet Patel",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 0.4.sp
+                ),
+                color = cs.primary,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
-        Text(
-            text = "CyberVault",
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.2.sp
-            ),
-            color = cs.onBackground
-        )
     }
 }

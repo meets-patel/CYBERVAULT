@@ -9,18 +9,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.VaultThemeMode
 
-private val FrostGlassScheme = lightColorScheme(
+private val ElectricBlueLightScheme = lightColorScheme(
     primary = CyberSkyBlue,
     onPrimary = Color.White,
     primaryContainer = CyberSkyContainer,
-    onPrimaryContainer = Color(0xFF004A99),
+    onPrimaryContainer = CyberDeepBlue,
     secondary = CyberSkyBlueSoft,
     onSecondary = Color.White,
     secondaryContainer = SecurityInfoContainer,
-    onSecondaryContainer = Color(0xFF035388),
+    onSecondaryContainer = CyberDeepBlue,
     tertiary = SecuritySafe,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFDDF7EC),
+    tertiaryContainer = SecuritySafeContainer,
     onTertiaryContainer = Color(0xFF065F46),
     background = GlacierWhite,
     onBackground = InkPrimary,
@@ -38,31 +38,31 @@ private val FrostGlassScheme = lightColorScheme(
     error = SecurityCritical,
     onError = Color.White,
     errorContainer = SecurityCriticalContainer,
-    onErrorContainer = Color(0xFF9F1239)
+    onErrorContainer = Color(0xFF991B1B)
 )
 
-private val ArcticIceScheme = FrostGlassScheme.copy(
+private val SkyIceScheme = ElectricBlueLightScheme.copy(
     primary = ArcticCyan,
     primaryContainer = ArcticCyanContainer,
     onPrimaryContainer = Color(0xFF075985),
-    background = Color(0xFFF5FAFD),
-    surfaceVariant = Color(0xFFE8F6FC)
+    background = Color(0xFFF6FBFF),
+    surfaceVariant = Color(0xFFE5F4FD)
 )
 
-private val PearlMistScheme = FrostGlassScheme.copy(
+private val DeepAzureScheme = ElectricBlueLightScheme.copy(
     primary = PearlBlue,
     primaryContainer = PearlBlueContainer,
-    onPrimaryContainer = Color(0xFF1E40AF),
-    background = Color(0xFFF6F8FE),
-    surfaceVariant = Color(0xFFECF1FD)
+    onPrimaryContainer = Color(0xFF1E3A8A),
+    background = Color(0xFFF7F9FF),
+    surfaceVariant = Color(0xFFEAF0FE)
 )
 
 val CyberVaultShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(16.dp),
     medium = RoundedCornerShape(20.dp),
     large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(30.dp)
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
@@ -71,9 +71,9 @@ fun CyberVaultTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = when (themeMode) {
-        VaultThemeMode.FROST_GLASS -> FrostGlassScheme
-        VaultThemeMode.ICE_CYAN -> ArcticIceScheme
-        VaultThemeMode.PEARL_INDIGO -> PearlMistScheme
+        VaultThemeMode.FROST_GLASS -> ElectricBlueLightScheme
+        VaultThemeMode.ICE_CYAN -> SkyIceScheme
+        VaultThemeMode.PEARL_INDIGO -> DeepAzureScheme
     }
 
     MaterialTheme(

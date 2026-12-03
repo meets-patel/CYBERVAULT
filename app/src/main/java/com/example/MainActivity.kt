@@ -56,6 +56,21 @@ class MainActivity : FragmentActivity() {
                         onSuccess = { viewModel.unlockAfterBiometricPrompt() },
                         onError = { err -> viewModel.postAuthError(err) }
                     )
+                },
+                onVerifyBiometricSensitiveAction = { title, subtitle, onVerified, onFallbackRequired ->
+                    val caps = BiometricAuthHelper.checkCapabilities(this@MainActivity)
+                    if (caps.canAuthenticate) {
+                        BiometricAuthHelper.authenticate(
+                            activity = this@MainActivity,
+                            title = title,
+                            subtitle = subtitle,
+                            negativeButtonText = "Use Master Password",
+                            onSuccess = onVerified,
+                            onError = { onFallbackRequired() }
+                        )
+                    } else {
+                        onFallbackRequired()
+                    }
                 }
             )
         }

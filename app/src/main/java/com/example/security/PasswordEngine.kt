@@ -27,6 +27,7 @@ data class VaultHealthReport(
     val strongCount: Int,
     val weakEntries: List<VaultEntry>,
     val reusedGroups: Map<String, List<VaultEntry>>,
+    val oldEntries: List<VaultEntry>,
     val breachedEntries: List<VaultEntry>,
     val phishingEntries: List<Pair<VaultEntry, PhishingAnalysis>>,
     val missing2faEntries: List<VaultEntry>,
@@ -239,6 +240,7 @@ object PasswordEngine {
                 strongCount = 0,
                 weakEntries = emptyList(),
                 reusedGroups = emptyMap(),
+                oldEntries = emptyList(),
                 breachedEntries = emptyList(),
                 phishingEntries = emptyList(),
                 missing2faEntries = emptyList(),
@@ -260,6 +262,10 @@ object PasswordEngine {
         val reusedGroups = passwordEntries
             .groupBy { it.password }
             .filter { it.value.size > 1 }
+
+        val ninetyDaysMs = 90L * 24L * 60L * 60L * 1000L
+        val nowMs = System.currentTimeMillis()
+        val oldEntries = passwordEntries.filter { nowMs - it.updatedAt > ninetyDaysMs }
 
         val breached = passwordEntries.filter { it.breachCount > 0 }
 
@@ -283,8 +289,9 @@ object PasswordEngine {
         val weakPenalty = (weak.size * 7).coerceAtMost(28)
         val breachPenalty = (breached.size * 18).coerceAtMost(40)
         val phishingPenalty = (phishingEntries.size * 10).coerceAtMost(20)
+        val oldPenalty = (oldEntries.size * 3).coerceAtMost(12)
 
-        val finalScore = (avgStrength - reusedPenalty - weakPenalty - breachPenalty - phishingPenalty)
+        val finalScore = (avgStrength - reusedPenalty - weakPenalty - breachPenalty - phishingPenalty - oldPenalty)
             .coerceIn(0, 100)
 
         val recommendations = buildList {
@@ -296,6 +303,9 @@ object PasswordEngine {
             }
             if (weak.isNotEmpty()) {
                 add("Strengthen ${weak.size} weak password(s) using the 20-char generator.")
+            }
+            if (oldEntries.isNotEmpty()) {
+                add("Rotate ${oldEntries.size} password(s) older than 90 days.")
             }
             if (phishingEntries.isNotEmpty()) {
                 add("Inspect ${phishingEntries.size} suspicious or typosquatted domain URL(s).")
@@ -317,6 +327,7 @@ object PasswordEngine {
             strongCount = strongCount,
             weakEntries = weak,
             reusedGroups = reusedGroups,
+            oldEntries = oldEntries,
             breachedEntries = breached,
             phishingEntries = phishingEntries,
             missing2faEntries = missing2fa,

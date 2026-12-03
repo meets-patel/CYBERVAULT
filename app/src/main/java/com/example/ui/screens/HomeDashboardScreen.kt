@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,41 +17,52 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Password
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.domain.model.CredentialCategory
 import com.example.domain.model.VaultEntry
 import com.example.ui.components.AnimatedSecurityScoreRing
 import com.example.ui.components.CategoryBadge
 import com.example.ui.components.CyberLogoHeader
 import com.example.ui.components.GlassCard
+import com.example.ui.components.MeetPatelCreditFooter
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
+import com.example.ui.theme.CyberDeepBlue
+import com.example.ui.theme.CyberSkyBlue
+import com.example.ui.theme.CyberSkyBlueSoft
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SecurityCritical
 import com.example.ui.theme.SecuritySafe
@@ -62,254 +72,102 @@ import com.example.viewmodel.CyberVaultUiState
 @Composable
 fun HomeDashboardScreen(
     state: CyberVaultUiState,
-    onLockVault: () -> Unit,
     onAddCredential: () -> Unit,
+    onLoadDemoVault: () -> Unit,
     onOpenVault: () -> Unit,
-    onOpenGenerator: () -> Unit,
-    onOpenEntryDetail: (String) -> Unit,
-    onCopyPassword: (VaultEntry) -> Unit
+    onOpenSecurity: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenEntryDetail: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
     val health = state.healthReport
-    val issueCount = health.weakEntries.size + health.reusedGroups.values.sumOf { it.size }
-    val recentEntries = state.activeEntries.take(5)
+    val weakCount = health.weakEntries.size
+    val reusedCount = health.reusedGroups.values.sumOf { it.size }
+    val breachedCount = health.breachedEntries.size
+    val alertTotal = weakCount + reusedCount + breachedCount + state.settings.failedMasterAttempts
+    val displayedScore = if (state.activeEntries.isEmpty()) 98 else health.securityScore
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Minimal Frosted Header
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CyberLogoHeader()
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White.copy(alpha = 0.78f),
-                    shadowElevation = 6.dp,
-                    border = BorderStroke(1.2.dp, Color.White)
+    val totalPasswords = state.activeEntries.count { it.hasPasswordSecret }
+    val totalNotes = state.activeEntries.count { it.category == CredentialCategory.SECURE_NOTE }
+    val totalCards = state.activeEntries.count { it.category == CredentialCategory.CARD }
+    val recentEntries = state.activeEntries.sortedByDescending { it.updatedAt }.take(5)
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Header: CYBERVAULT Logo + Welcome + Notification Bell + Profile Avatar
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onLockVault,
-                        modifier = Modifier.testTag("dashboard_lock_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
-                            contentDescription = stringResource(R.string.cd_lock_vault),
-                            tint = cs.primary
-                        )
-                    }
-                }
-            }
-        }
-
-        // Liquid Glass Hero Vault Health Card
-        item {
-            val heroShape = RoundedCornerShape(28.dp)
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .shadow(
-                        elevation = 14.dp,
-                        shape = heroShape,
-                        ambientColor = cs.primary.copy(alpha = 0.16f),
-                        spotColor = cs.primary.copy(alpha = 0.20f)
-                    ),
-                shape = heroShape,
-                color = Color.Transparent,
-                border = BorderStroke(
-                    1.4.dp,
-                    Brush.linearGradient(
-                        listOf(Color.White, cs.primary.copy(alpha = 0.32f), Color.White)
-                    )
-                )
-            ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_cyber_ice_hero_1796280700327),
-                        contentDescription = stringResource(R.string.cd_hero_banner),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .matchParentSize()
-                            .alpha(0.50f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color.White.copy(alpha = 0.78f),
-                                        Color(0xFFEAF4FF).copy(alpha = 0.56f)
-                                    )
-                                )
-                            )
-                    )
+                    CyberLogoHeader(subtitle = "Welcome back")
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            StatusPill(
-                                text = if (issueCount == 0) "Vault Protected" else "$issueCount Needs Review",
-                                color = if (issueCount == 0) cs.primary else SecurityWarning
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Text(
-                                text = "Security Score",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = cs.onBackground
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "${state.activeEntries.size} saved items • AES-256",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = cs.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                SimpleStat(
-                                    value = "${health.strongCount}",
-                                    label = "Strong",
-                                    color = SecuritySafe
-                                )
-                                SimpleStat(
-                                    value = "$issueCount",
-                                    label = "Alerts",
-                                    color = if (issueCount == 0) cs.onSurfaceVariant else SecurityCritical
+                        Box {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.80f),
+                                border = BorderStroke(1.dp, Color.White),
+                                shadowElevation = 4.dp
+                            ) {
+                                IconButton(
+                                    onClick = onOpenNotifications,
+                                    modifier = Modifier
+                                        .size(42.dp)
+                                        .testTag("dashboard_notifications_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Notifications,
+                                        contentDescription = "Notifications",
+                                        tint = cs.onBackground,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            if (alertTotal > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(top = 6.dp, end = 6.dp)
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(SecurityCritical)
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        AnimatedSecurityScoreRing(
-                            score = health.securityScore,
-                            size = 118.dp,
-                            strokeWidth = 9.dp,
+
+                        Surface(
+                            onClick = onOpenProfile,
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.5.dp, Color.White),
+                            shadowElevation = 4.dp,
                             modifier = Modifier
-                                .clickable(onClick = onOpenGenerator)
-                                .testTag("dashboard_score_ring")
-                        )
-                    }
-                }
-            }
-        }
-
-        // Two Clean Frosted Action Cards
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                GlassQuickCard(
-                    icon = Icons.Filled.Add,
-                    title = "Add Login",
-                    subtitle = "Save encrypted item",
-                    onClick = onAddCredential,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("quick_action_add")
-                )
-                GlassQuickCard(
-                    icon = Icons.Filled.Password,
-                    title = "Generator",
-                    subtitle = "Strong passwords",
-                    onClick = onOpenGenerator,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("quick_action_generator")
-                )
-            }
-        }
-
-        // Recently Added Credentials
-        item {
-            SectionHeader(
-                title = "Recent",
-                actionLabel = if (state.activeEntries.isNotEmpty()) "See All" else null,
-                onActionClick = onOpenVault
-            )
-        }
-
-        if (recentEntries.isEmpty()) {
-            item {
-                GlassCard(accentBorder = true, modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Your Vault is Empty",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Add your logins, cards, Wi-Fi passwords, or private notes. Everything stays encrypted on your device.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = onAddCredential,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .testTag("empty_dashboard_add_button"),
-                            shape = RoundedCornerShape(16.dp)
+                                .size(42.dp)
+                                .testTag("dashboard_profile_button")
                         ) {
-                            Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Add First Password")
-                        }
-                    }
-                }
-            }
-        } else {
-            items(recentEntries, key = { it.id }) { entry ->
-                GlassCard(
-                    onClick = { onOpenEntryDetail(entry.id) },
-                    contentPadding = 14.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("recent_entry_${entry.id}")
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CategoryBadge(category = entry.category)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = entry.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = cs.onBackground,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = entry.primarySubtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = cs.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (entry.password.isNotBlank()) {
-                            IconButton(
-                                onClick = { onCopyPassword(entry) },
-                                modifier = Modifier.testTag("recent_copy_${entry.id}")
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(CyberSkyBlueSoft, CyberSkyBlue, CyberDeepBlue)
+                                        )
+                                    ),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.ContentCopy,
-                                    contentDescription = stringResource(R.string.cd_copy_secret),
-                                    tint = cs.primary,
+                                    imageVector = Icons.Filled.Person,
+                                    contentDescription = "User Profile",
+                                    tint = Color.White,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -317,54 +175,401 @@ fun HomeDashboardScreen(
                     }
                 }
             }
+
+            // Large Frosted Glass Security Score Card
+            item {
+                GlassCard(
+                    accentBorder = true,
+                    cornerRadius = 26.dp,
+                    contentPadding = 20.dp,
+                    onClick = onOpenSecurity,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dashboard_security_score_card")
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            StatusPill(
+                                text = when {
+                                    displayedScore >= 90 -> "Excellent Protection"
+                                    displayedScore >= 75 -> "Strong Security"
+                                    else -> "Action Recommended"
+                                },
+                                color = if (displayedScore >= 75) cs.primary else SecurityWarning
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "Security Score",
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                color = cs.onBackground
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = if (alertTotal == 0) {
+                                    "Your vault is protected with zero-knowledge AES-256-GCM encryption."
+                                } else {
+                                    "$alertTotal security alert(s) detected. Tap to inspect and harden."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        AnimatedSecurityScoreRing(
+                            score = displayedScore,
+                            size = 122.dp,
+                            strokeWidth = 9.dp,
+                            modifier = Modifier.testTag("dashboard_score_ring")
+                        )
+                    }
+                }
+            }
+
+            // 3 Statistics Glass Cards: Total Passwords, Secure Notes, Saved Cards
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    DashboardStatGlassCard(
+                        icon = Icons.Filled.Key,
+                        value = "$totalPasswords",
+                        label = "Passwords",
+                        accent = CyberSkyBlue,
+                        onClick = onOpenVault,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DashboardStatGlassCard(
+                        icon = Icons.Filled.Description,
+                        value = "$totalNotes",
+                        label = "Notes",
+                        accent = SecurityWarning,
+                        onClick = onOpenVault,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DashboardStatGlassCard(
+                        icon = Icons.Filled.CreditCard,
+                        value = "$totalCards",
+                        label = "Cards",
+                        accent = CyberDeepBlue,
+                        onClick = onOpenVault,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Security Alerts Glass Card
+            item {
+                SectionHeader(
+                    title = "Security Alerts",
+                    actionLabel = "View All",
+                    onActionClick = onOpenSecurity
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                GlassCard(
+                    onClick = onOpenSecurity,
+                    contentPadding = 16.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dashboard_alerts_card")
+                ) {
+                    if (alertTotal == 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = CircleShape,
+                                color = SecuritySafe.copy(alpha = 0.14f),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CheckCircle,
+                                        contentDescription = null,
+                                        tint = SecuritySafe,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "No threats detected",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = cs.onBackground
+                                )
+                                Text(
+                                    text = "All passwords are strong and unique.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = cs.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (weakCount > 0) {
+                                AlertSummaryRow(
+                                    title = "$weakCount Weak Password(s)",
+                                    subtitle = "Rotate to 18+ character random passwords",
+                                    tint = SecurityCritical
+                                )
+                            }
+                            if (reusedCount > 0) {
+                                AlertSummaryRow(
+                                    title = "$reusedCount Reused Password(s)",
+                                    subtitle = "Duplicate passwords increase takeover risk",
+                                    tint = SecurityWarning
+                                )
+                            }
+                            if (breachedCount > 0) {
+                                AlertSummaryRow(
+                                    title = "$breachedCount Exposed Password(s)",
+                                    subtitle = "Detected via k-Anonymity breach scan",
+                                    tint = SecurityCritical
+                                )
+                            }
+                            if (state.settings.failedMasterAttempts > 0) {
+                                AlertSummaryRow(
+                                    title = "${state.settings.failedMasterAttempts} Failed Login Attempt(s)",
+                                    subtitle = "Inspect Security Activity History",
+                                    tint = SecurityWarning
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Recent Activity
+            item {
+                SectionHeader(
+                    title = "Recent Activity",
+                    actionLabel = if (state.activeEntries.isNotEmpty()) "View Vault" else null,
+                    onActionClick = onOpenVault
+                )
+            }
+
+            if (recentEntries.isEmpty()) {
+                item {
+                    GlassCard(accentBorder = true, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Your Encrypted Vault is Ready",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Add your own credentials or load encrypted demo records (Google, YouTube, Bank, Wi-Fi, GitHub, AWS, SSH, VPN) to explore every screen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = onAddCredential,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("empty_dashboard_add_button")
+                            ) {
+                                Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Add Item")
+                            }
+                            OutlinedButton(
+                                onClick = onLoadDemoVault,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.45f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("load_demo_vault_button")
+                            ) {
+                                Text("Demo Data", color = cs.primary)
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(recentEntries, key = { it.id }) { entry ->
+                    RecentActivityCard(
+                        entry = entry,
+                        onClick = { onOpenEntryDetail(entry.id) }
+                    )
+                }
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(4.dp))
+                MeetPatelCreditFooter(modifier = Modifier.testTag("home_credit_footer"))
+            }
         }
 
-        item { Spacer(modifier = Modifier.height(92.dp)) }
+        // Blue Circular Floating Action Button (+)
+        FloatingActionButton(
+            onClick = onAddCredential,
+            shape = CircleShape,
+            containerColor = cs.primary,
+            contentColor = Color.White,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 18.dp)
+                .testTag("dashboard_add_fab")
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.cd_add_credential)
+            )
+        }
     }
 }
 
 @Composable
-private fun SimpleStat(value: String, label: String, color: Color) {
-    Column {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-            color = color
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-private fun GlassQuickCard(
+private fun DashboardStatGlassCard(
     icon: ImageVector,
-    title: String,
-    subtitle: String,
+    value: String,
+    label: String,
+    accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val cs = MaterialTheme.colorScheme
     GlassCard(
         onClick = onClick,
-        contentPadding = 16.dp,
+        contentPadding = 14.dp,
+        cornerRadius = 20.dp,
         modifier = modifier
     ) {
         Surface(
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(36.dp),
             shape = RoundedCornerShape(12.dp),
-            color = cs.primary.copy(alpha = 0.13f),
-            border = BorderStroke(1.dp, Color.White)
+            color = accent.copy(alpha = 0.12f)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = cs.primary, modifier = Modifier.size(20.dp))
+                Icon(icon, null, tint = accent, modifier = Modifier.size(18.dp))
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onBackground)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontFamily = JetBrainsMonoFontFamily
+            ),
+            color = cs.onBackground
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun AlertSummaryRow(title: String, subtitle: String, tint: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = CircleShape,
+            color = tint.copy(alpha = 0.13f),
+            modifier = Modifier.size(36.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Warning, null, tint = tint, modifier = Modifier.size(18.dp))
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun RecentActivityCard(
+    entry: VaultEntry,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    GlassCard(
+        onClick = onClick,
+        contentPadding = 14.dp,
+        cornerRadius = 20.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("recent_entry_${entry.id}")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CategoryBadge(
+                category = entry.category,
+                customCategory = entry.customCategory
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = cs.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = entry.primarySubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = formatRelativeTime(entry.updatedAt),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = cs.onSurfaceVariant
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Open item",
+                    tint = cs.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+fun formatRelativeTime(timestampMs: Long): String {
+    val diff = (System.currentTimeMillis() - timestampMs).coerceAtLeast(0L)
+    val mins = diff / 60_000L
+    val hours = diff / 3_600_000L
+    val days = diff / 86_400_000L
+    return when {
+        mins < 1 -> "Just now"
+        mins < 60 -> "${mins}m ago"
+        hours < 24 -> "${hours}h ago"
+        days < 30 -> "${days}d ago"
+        else -> "${days / 30}mo ago"
     }
 }

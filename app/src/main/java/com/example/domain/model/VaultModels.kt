@@ -28,9 +28,9 @@ enum class CredentialCategory(
 }
 
 enum class VaultThemeMode(val displayName: String, val subtitle: String) {
-    FROST_GLASS("Frost Blue", "Glacier white + iOS sky blue"),
-    ICE_CYAN("Arctic Ice", "Pure white + pale cyber cyan"),
-    PEARL_INDIGO("Pearl Mist", "Soft white + cool periwinkle");
+    FROST_GLASS("Electric Blue", "Soft white + electric blue"),
+    ICE_CYAN("Sky Ice", "Pure white + sky cyan"),
+    PEARL_INDIGO("Deep Azure", "Crisp white + azure blue");
 
     companion object {
         fun fromName(name: String): VaultThemeMode =
@@ -55,10 +55,13 @@ data class VaultEntry(
     val vaultId: String = "personal",
     val title: String,
     val category: CredentialCategory = CredentialCategory.WEBSITE,
+    val customCategory: String = "",
     val username: String = "",
+    val email: String = "",
     val password: String = "",
     val url: String = "",
     val notes: String = "",
+    val tags: List<String> = emptyList(),
     val totpSecret: String = "",
     val favorite: Boolean = false,
     val customFields: Map<String, String> = emptyMap(),
@@ -69,6 +72,9 @@ data class VaultEntry(
 ) {
     val isTrashed: Boolean get() = deletedAt != null
 
+    val displayCategoryLabel: String
+        get() = customCategory.ifBlank { category.displayName }
+
     val hasPasswordSecret: Boolean
         get() = password.isNotBlank() && category != CredentialCategory.SECURE_NOTE &&
             category != CredentialCategory.IDENTITY
@@ -76,6 +82,7 @@ data class VaultEntry(
     val primarySubtitle: String
         get() = when {
             username.isNotBlank() -> username
+            email.isNotBlank() -> email
             url.isNotBlank() -> url.removePrefix("https://").removePrefix("http://")
             customFields["ssid"]?.isNotBlank() == true -> "SSID: ${customFields["ssid"]}"
             customFields["cardNumber"]?.isNotBlank() == true -> {
@@ -83,6 +90,7 @@ data class VaultEntry(
                 if (digits.length >= 4) "•••• ${digits.takeLast(4)}" else "Payment Card"
             }
             customFields["host"]?.isNotBlank() == true -> customFields["host"]!!
+            customCategory.isNotBlank() -> customCategory
             else -> category.defaultSubtitle
         }
 }
@@ -97,15 +105,23 @@ data class SecurityEvent(
 
 data class VaultSettings(
     val isVaultInitialized: Boolean = false,
+    val onboardingCompleted: Boolean = false,
     val fingerprintEnabled: Boolean = false,
     val faceAuthEnabled: Boolean = false,
     val pinEnabled: Boolean = false,
+    val requireBiometricReveal: Boolean = true,
     val autoLockSeconds: Int = 300, // 5 minutes
     val clipboardClearSeconds: Int = 30,
     val themeMode: VaultThemeMode = VaultThemeMode.FROST_GLASS,
     val blockScreenshots: Boolean = false,
     val securityAlertsEnabled: Boolean = true,
+    val hapticFeedbackEnabled: Boolean = true,
+    val language: String = "English",
     val lastAuditTimestamp: Long = 0L,
     val failedPinAttempts: Int = 0,
-    val pinLockoutUntilMs: Long = 0L
+    val pinLockoutUntilMs: Long = 0L,
+    val failedMasterAttempts: Int = 0,
+    val masterLockoutUntilMs: Long = 0L,
+    val lastFailedLoginMs: Long = 0L,
+    val customCategories: List<String> = emptyList()
 )

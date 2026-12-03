@@ -3,6 +3,7 @@
     <string name="app_name">CyberVault</string>
     <string name="app_brand_display">CYBERVAULT</string>
     <string name="app_tagline">Your Digital Identity. Fortified.</string>
+    <string name="credit_rd_meet_patel">R&amp;D by Meet Patel</string>
     <string name="autofill_service_label">CyberVault Autofill</string>
 
     <!-- Navigation -->
