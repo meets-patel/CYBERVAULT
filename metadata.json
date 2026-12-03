@@ -1,0 +1,6 @@
+{
+  "name": "CyberVault",
+  "description": "Zero-knowledge offline-first cybersecurity password manager with AES-256-GCM encryption, Argon2id key derivation, biometric unlock, TOTP authenticator, SSH key vault, breach monitoring, and Android Autofill.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

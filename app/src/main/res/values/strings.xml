@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CyberVault</string>
+    <string name="app_brand_display">CYBERVAULT</string>
+    <string name="app_tagline">Your Digital Identity. Fortified.</string>
+    <string name="autofill_service_label">CyberVault Autofill</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_security">Security</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Auth -->
+    <string name="auth_setup_title">Initialize Encrypted Vault</string>
+    <string name="auth_setup_subtitle">Your master password derives your AES-256-GCM vault key via Argon2id. It never leaves this device.</string>
+    <string name="auth_unlock_title">Vault Locked</string>
+    <string name="auth_unlock_subtitle">Authenticate to decrypt your local vault key in memory.</string>
+    <string name="auth_master_password_label">Master Password</string>
+    <string name="auth_confirm_password_label">Confirm Master Password</string>
+    <string name="auth_create_vault_btn">Create Fortified Vault</string>
+    <string name="auth_unlock_btn">Unlock Vault</string>
+    <string name="auth_biometric_btn">Unlock with Biometrics</string>
+    <string name="auth_pin_btn">Use Security PIN</string>
+    <string name="auth_recovery_btn">Recover with Recovery Key</string>
+    <string name="auth_recovery_title">Vault Recovery Key</string>
+    <string name="auth_recovery_warning">Store this 24-character recovery key offline. It is the only way to recover your AES-256 vault if you forget your master password.</string>
+
+    <!-- Common Actions -->
+    <string name="action_copy">Copy</string>
+    <string name="action_reveal">Reveal</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_lock_now">Lock Vault</string>
+    <string name="action_generate">Generate</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_cybervault_emblem">CyberVault hexagonal security shield emblem</string>
+    <string name="cd_hero_banner">Cybersecurity shield network illustration</string>
+    <string name="cd_empty_vault">Encrypted vault capsule illustration</string>
+    <string name="cd_lock_vault">Lock vault immediately</string>
+    <string name="cd_add_credential">Add new credential</string>
+    <string name="cd_toggle_password_visibility">Toggle secret visibility</string>
+    <string name="cd_copy_secret">Copy to secure clipboard</string>
+    <string name="cd_favorite">Toggle favorite status</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_scan_qr">Scan TOTP QR code</string>
+</resources>
